@@ -1,0 +1,45 @@
+# 측정 데이터 · 결과 (개인정보 · 용량)
+data/
+analysis/
+results/
+**/data/
+**/analysis/
+**/results/
+*.npy
+*.npz
+*.mp4
+*.csv
+!docs/**/*.csv
+
+# 사람 사진 · 영상
+*.jpg
+*.jpeg
+*.png
+*.webp
+!docs/**/*.png
+
+# 3D 출력물 (원본 .scad만 저장)
+*.stl
+*.3mf
+
+# 큰 문서
+*.pptx
+*.hwp
+*.pdf
+*.xlsx
+
+# Python · 환경
+__pycache__/
+*.pyc
+.venv/
+venv/
+orbbec_env/
+*.log
+
+# OS
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Claude Code 개인 설정
+.claude/settings.local.json
