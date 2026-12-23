@@ -1,4 +1,4 @@
-# CLAUDE.md — 6조 척추·체간 비대칭 측정 시스템 (spine-asym)
+# CLAUDE.md — 신라시스템 PBL (6팀 척추·체간 비대칭 측정 시스템, spine-asym)
 
 이 파일은 Claude Code가 이 폴더에서 시작할 때 자동으로 읽는 프로젝트 안내서입니다.
 더 자세한 내용은 `docs/`에 있습니다. 결정이 바뀌면 이 파일부터 고칩니다.
@@ -29,7 +29,7 @@
 | 부분 | 부품 | 비고 |
 |---|---|---|
 | 센서 | ORBBEC **Gemini 335L** (읽기: 제미나이 삼삼오 엘) | 능동 스테레오, 기선 95 mm, 850 nm 점 무늬, 깊이·RGB·6축 IMU, USB 3 |
-| 처리 | Jetson Orin Nano (Super) | 새 보드는 배송 대기. **지금은 기존 Jetson으로 개발** |
+| 처리 | Jetson Orin Nano (Super) | 새 보드 도착(2026-12-22 확인). **Jetson에서 시작할 때는 `docs/09_Jetson_인수인계.md`부터 읽기** |
 | 통신 | CANable Pro v2.0 (USB-CAN) → SN65HVD230 | 종단 120 Ω |
 | 제어 | Seeed XIAO ESP32-S3 | 3.3 V 로직(5 V 입력 불가), TWAI(CAN) 내장 |
 | 높이 구동 | TMC2209 → NEMA17 → T8 리드스크류(리드 8 mm 가정) + MGN12H LM 가이드 | 스트로크 약 25 cm, 클램프 2단(위: 전굴, 아래: 기립) |
@@ -82,13 +82,12 @@
 - 검증 순서: 평판(완료) → 굴곡 판 팬텀 → 마네킹 → 사람(측만계와 Bland-Altman·ICC)
 
 ## 9. 민규 담당: 1월 말까지 할 일 (초안)
-1. 기존 Jetson에서 카메라(pyorbbecsdk) 연결, `capture.py` / `analyze.py` 동작 확인
+1. Jetson에서 카메라(pyorbbecsdk) 연결, `capture.py` / `analyze.py` 동작 확인
 2. RGB 포즈 추정(MediaPipe 또는 YOLO-Pose)으로 어깨·골반 검출 → 촬영 시작 조건, 화면 이탈 시 앞/뒤 안내량(mm, 깊이로 환산)
 3. 사람 영역 분할 + 정중선(척추선) 자동 검출 → 지금 손으로 고르는 사각형을 대체
 4. 기립 지표 계측점(어깨, VP, 둔부 틈, 허리선) 검출 안정화 (11/25 오인식 해결)
 5. 결과를 `docs/06_연결규격_초안.md`의 JSON 형식으로 저장 → UI(백민주)가 읽음
 6. 스탠드 높이 명령 계산 → CAN 메시지(고범준)
-7. 새 Jetson 도착 시 옮기기
 
 ## 10. 폴더 지도
 | 경로 | 내용 |
@@ -104,7 +103,7 @@
 
 ## 11. 개발 환경 메모
 - PC: Windows, Python 3.12 venv, `pip install opencv-python numpy pyorbbecsdk2`
-- Jetson: Ubuntu(JetPack) aarch64. pyorbbecsdk는 aarch64용 빌드/휠 확인 필요, udev 규칙 설치 필요. 첫 작업 때 JetPack 버전과 Python 버전을 이 파일에 적어 둘 것.
+- Jetson: Ubuntu(JetPack) aarch64. `pyorbbecsdk2`는 aarch64 휠 있음(PyPI 2.1.3), udev 규칙 설치 필요. 순서와 버전 기록은 `docs/09_Jetson_인수인계.md`.
 - 카메라는 한 프로그램만 쓸 수 있음 (Orbbec Viewer 끄고 실행)
 - 윈도우에서 `cv2.imwrite`는 한글 경로에서 조용히 실패 → `imencode` + `tofile` 사용
 - 측정 데이터(`data/`, `analysis/`, `results/`)는 저장소에 올리지 않음

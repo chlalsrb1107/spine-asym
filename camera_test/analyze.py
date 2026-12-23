@@ -331,6 +331,8 @@ def run_profile(args):
     sm = np.array([np.median(tv[max(0, i - 1):i + 2]) for i in range(len(tv))])
     k = int(np.argmax(np.abs(sm)))
     lab, sn = set_name(args.set)
+    if args.tag:  # 한 세트에서 영역을 여러 개 분석할 때 (예: 팬텀 블록별) 결과 파일이 덮어써지지 않게
+        sn = f"{sn}_{args.tag}"
     sec = rows[k][1]
     print(f"[profile/{ref}] {lab}/{sn}: 단면 {len(rows)}개 (5 mm 간격 기본)")
     print(f"  최대 θvs {sm[k]:+.2f}° (3단면 중앙값) @ {rows[k][0]:.0f} mm | 그 단면 Δh {fmt(sec['dh'])} mm | θeq {fmt(sec['theta_eq'])}°")
@@ -351,6 +353,16 @@ def run_profile(args):
                     value2_name="dh_at_max_mm", value2=fmt(sec["dh"], 3), value3_name="theta_eq_at_max_deg", value3=fmt(sec["theta_eq"], 3),
                     true=args.true if args.true is not None else "",
                     error=fmt(float(sm[k]) - args.true, 3) if args.true is not None else "",
+                    roi=",".join(map(str, roi)), note=args.note))
+    # 모든 단면의 중앙값: 각도가 일정한 팬텀에서는 최댓값보다 이 값이 정답과 비교하기 맞음
+    # (최대 |θvs|는 잡음 때문에 위로 치우침)
+    med = lambda key: float(np.median([r[1][key] for r in rows if r[1][key] is not None]))  # noqa: E731
+    mtv, mdh, meq = med("theta_vs"), med("dh"), med("theta_eq")
+    print(f"  단면 중앙값 θvs {mtv:+.2f}° | Δh {mdh:+.2f} mm | θeq {meq:+.2f}° (단면 {len(rows)}개)")
+    append_csv(dict(time=now(), mode=f"profile_{ref}_median", label=lab, set=sn, value1_name="theta_vs_median_deg", value1=round(mtv, 3),
+                    value2_name="dh_median_mm", value2=round(mdh, 3), value3_name="theta_eq_median_deg", value3=round(meq, 3),
+                    true=args.true if args.true is not None else "",
+                    error=fmt(mtv - args.true, 3) if args.true is not None else "",
                     roi=",".join(map(str, roi)), note=args.note))
 
 
@@ -416,6 +428,7 @@ def main():
     p.add_argument("--win", type=float, default=100.0, help="정중선 좌우 계산 범위 mm")
     p.add_argument("--depth-window", dest="depth_window", type=float, default=200.0, help="영역 중앙 깊이 ± 이 범위만 사용 (배경 제거)")
     p.add_argument("--true", type=float, help="굴곡 판의 실제 각도 (°)"); p.add_argument("--note", default="")
+    p.add_argument("--tag", default="", help="결과 이름 꼬리표 (같은 세트에서 영역 여러 개 분석, 예: b5)")
     p = sub.add_parser("average"); p.add_argument("set"); p.add_argument("--roi"); p.add_argument("--note", default="")
     sub.add_parser("summary")
     args = ap.parse_args()
