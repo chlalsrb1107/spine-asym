@@ -43,3 +43,10 @@ Thumbs.db
 
 # Claude Code 개인 설정
 .claude/settings.local.json
+
+# 보고서용 사람 사진 (docs/**/*.png 예외보다 뒤에 있어야 함)
+docs/보고서/사진_비공개/
+*.zip
+
+# 카메라 SDK 로그
+Log/

@@ -58,9 +58,9 @@ Jetson에서 처음 여는 Claude Code가 읽을 문서입니다. 프로젝트 �
 ## 5. Jetson 환경 기록 (처음 작업할 때 채우기)
 | 항목 | 값 | 확인 날짜 |
 |---|---|---|
-| 보드 모델 / 메모리 | | |
-| JetPack(L4T) / Ubuntu | | |
-| Python / pyorbbecsdk2 | | |
-| 카메라 USB 속도 | | |
-| RGB+깊이 동시 수신 fps / 누락 | | |
-| 비교한 모델과 결과 | | |
+| 보드 모델 / 메모리 | Jetson Orin Nano Super Developer Kit, 7.4Gi RAM | 2026-12-23 |
+| JetPack(L4T) / Ubuntu | R36.4.7 / Ubuntu 22.04.5 LTS | 2026-12-23 |
+| Python / pyorbbecsdk2 | 3.10.12 / 2.1.3 (numpy는 2.1.3이 요구하는 `<2.0` 제약 때문에 1.26.4로 고정 설치) | 2026-12-23 |
+| 카메라 USB 속도 | lsusb -t: 5000M (USB 3.0) 확인, 장치 2bc5:0804 Gemini 335L. udev 규칙(`99-obsensor-libusb.rules`) 설치해 일반 사용자 권한 허용 | 2026-12-23 |
+| RGB+깊이 동시 수신 fps / 누락 | `capture.py --label jetson_test`로 848x480@30 요청, RGB+깊이+IMU 동시 수신 성공(set1·set2). 깊이 150프레임 수집에 6.15~6.28s 소요 → 실측 깊이 fps **약 24fps**(요청 30fps 대비 낮음, 원인 미확인 — 처리 오버헤드인지 SDK 쪽인지 추가 확인 필요). 깊이 빈 화소 비율 3.3~5.4%(= 100-fill_pct) | 2026-12-23 |
+| 비교한 모델과 결과 | RTMPose-m만 시험(CPU, 모델 약 75~79 ms, 전체 약 8.5fps). 뒷모습 700 ± 30 mm에서 5점 검출 구간 확인. 다른 모델과의 비교와 전굴 시험은 안 함. 자세한 값은 `보고서/보고서_인수인계.md` 5.4 | 2026-12-23 |

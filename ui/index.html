@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체간 비대칭 측정</title>
+<link rel="icon" href="/logo.svg">
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(/fonts/Regular.woff2)}
+@font-face{font-family:Plex;font-weight:500;src:url(/fonts/Medium.woff2)}
+@font-face{font-family:Plex;font-weight:600;src:url(/fonts/SemiBold.woff2)}
+@font-face{font-family:Plex;font-weight:700;src:url(/fonts/Bold.woff2)}
+/* 색은 모두 신라시스템 로고에서 가져왔다 */
+:root{--navy:#255987;--deep:#16395a;--blue:#007bbd;--sky:#37bef0;--lime:#bed406;--orange:#f3a52f;
+  --page:#edf3f7;--mist:#e2ecf3;--ink:#17324a;--ink2:#587084;--hair:#dbe5ec;--stop:#d23b36;--go:#2c9a5b;
+  --s1:#007bbd;--s2:#d9820a;--s3:#7a5fb0;--gap:1.1rem}
+*{box-sizing:border-box}
+html{font-size:clamp(15px,min(.88vw,1.62vh),38px)}
+body{margin:0;min-height:100dvh;background:var(--page);color:var(--ink);font-family:Plex,"Noto Sans CJK KR","Noto Sans KR",sans-serif;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);font-variant-numeric:tabular-nums;word-break:keep-all;line-height:1.45}
+body.fit{height:100dvh}
+button,input{font:inherit;color:inherit} button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+h1,h2,p{margin:0} h2{font-size:1.15rem;font-weight:600;color:var(--navy)}
+[hidden]{display:none!important}
+.soft{color:var(--ink2);font-size:.9rem}
+
+.bar{background:#fff;display:flex;align-items:center;gap:2.2rem;padding:.85rem 1.8rem}
+.bar img{height:3rem;display:block}
+.bar h1{font-size:1.35rem;font-weight:600;color:var(--navy);margin-right:auto}
+.bar .st{display:flex;flex-direction:column;line-height:1.35} .bar .st span{font-size:.8rem;color:var(--ink2)} .bar .st b{font-weight:600;font-size:1.02rem;white-space:nowrap}
+.bar .st .time{font-size:1.9rem;font-weight:500;color:var(--navy);line-height:1}
+.leaf{display:inline-block;width:.95em;height:.62em;border-radius:100% 60% 100% 60%;background:#a9bac7;margin-right:.4em;transform:rotate(-24deg)}
+.leaf.on{background:var(--go)} .leaf.off{background:var(--stop)}
+.notice{background:#fdf1da;padding:.5rem 1.8rem;font-size:.92rem;font-weight:500}
+
+main{padding:var(--gap) 1.8rem 1.4rem;min-height:0;display:grid;gap:var(--gap)}
+.sheet{background:#fff;border-radius:1rem;padding:1.4rem 1.6rem}
+
+/* 주 버튼: 로고 꽃잎처럼 남색 몸에 끝만 색을 넣는다 */
+.go{position:relative;overflow:hidden;border:0;height:4.6rem;width:100%;background:var(--navy);color:#fff;font-size:1.5rem;font-weight:600;text-align:left;padding:0 7rem 0 1.8rem;border-radius:1rem 2.3rem 2.3rem 1rem;white-space:nowrap}
+.go svg{position:absolute;right:0;top:0;height:100%;width:auto}
+.go .tip{fill:var(--orange);transition:fill .15s} .go .arr{fill:none;stroke:var(--deep);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+.go:hover{background:#1e4c75} .go:hover .arr{transform:translateX(4px)} .go:active{background:var(--deep)}
+.go:disabled{background:#b9c8d3;cursor:default;font-size:1.2rem} .go:disabled .tip{fill:#d3dee6} .go:disabled .arr{stroke:#fff;transform:none}
+.go.small{height:3.4rem;width:auto;font-size:1.1rem;padding:0 5rem 0 1.4rem;border-radius:.8rem 1.7rem 1.7rem .8rem}
+.alt{height:3.4rem;padding:0 1.4rem;border:0;border-radius:.8rem;background:#fff;color:var(--navy);font-weight:600;font-size:1.1rem;text-decoration:none;display:inline-grid;place-items:center;white-space:nowrap}
+.alt:hover{background:var(--mist)}
+.halt{height:4rem;border:2px solid var(--stop);border-radius:1rem;background:#fff;color:var(--stop);font-weight:600;font-size:1.25rem} .halt:hover{background:#fdeeee}
+
+/* 카메라 화면 */
+.view{background:var(--deep);border-radius:1rem 1rem 4.5rem 1rem;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;padding:0 .7rem .7rem;transition:background .2s}
+.view.go-on{background:#1f7d49} .view.stop-on{background:#b92f2b}
+.say{color:#fff;font-size:2rem;font-weight:600;padding:.9rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;line-height:1.25} .say small{font-size:1rem;font-weight:400;opacity:.8;white-space:nowrap}
+.pic{container-type:size;display:grid;place-items:center;min-height:0}
+.shot{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;overflow:hidden;border-radius:.5rem .5rem 3.9rem .5rem;background:#0d2438}
+.shot img{width:100%;height:100%;display:block} .shot img:not([src]){visibility:hidden}
+#pv .shot:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed rgba(255,255,255,.6)}
+
+/* 설정 */
+#setup{grid-template-columns:minmax(0,1fr) 31rem;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"v f" "c f"}
+#pv{grid-area:v} .cond{grid-area:c;display:flex;justify-content:space-between;gap:1.5rem;padding:.2rem 1rem;margin:0}
+.cond div{display:flex;flex-direction:column} .cond dt{font-size:.85rem;color:var(--ink2)} .cond dd{margin:0;font-weight:600;font-size:1.15rem;white-space:nowrap}
+.desk{grid-area:f;display:grid;grid-template-rows:minmax(0,1fr) min(13.5rem,21vh);gap:var(--gap);min-height:0}
+.form{display:grid;gap:1.25rem;grid-template-rows:auto auto minmax(0,1fr) auto} .form .err{grid-row:4} .form .go{grid-row:5} .form .fs{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.f{display:grid;gap:.15rem;font-weight:600;color:var(--navy)}
+.f input{border:0;border-bottom:2px solid #a8bccb;background:none;border-radius:0;height:3.2rem;padding:0;width:100%;color:var(--ink);font-weight:600;font-size:1.3rem;outline:0}
+.f.id input{font-size:2.3rem;height:4rem} .f input:focus{border-color:var(--blue);box-shadow:0 2px 0 var(--blue)} ::placeholder{color:#b4c4d0;font-weight:400;opacity:1}
+.pair{display:grid;grid-template-columns:1.35fr 1fr;gap:1.6rem;align-items:end}
+.lg{font-weight:600;color:var(--navy);padding:0;margin-bottom:.5rem}
+.poses{display:grid;grid-template-rows:minmax(0,1fr);min-height:0;grid-template-columns:1fr 1fr;gap:.8rem}
+.pose{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.7rem;background:var(--page);border-radius:1rem;padding:1.1rem 1.2rem;cursor:pointer;min-height:0}
+.pose input{position:absolute;opacity:0} .pose svg{height:0;min-height:100%;width:100%;fill:#9db3c4}
+.pose b{font-size:1.25rem;font-weight:600;display:block} .pose .soft{line-height:1.4;display:block}
+.pose:has(:checked){background:var(--navy);color:#fff;border-radius:1rem 1rem 2.6rem 1rem} .pose:has(:checked) .soft{color:#d5e4ef} .pose:has(:checked) svg{fill:#fff} .pose:has(:checked) svg .line{stroke:var(--orange)}
+.pose:has(:focus-visible){outline:3px solid var(--sky);outline-offset:3px} .pose:has(:disabled){cursor:default;color:#6d8495} .pose svg .line{fill:none;stroke:none;stroke-width:2.6;stroke-linecap:round}
+.err{color:var(--stop);font-weight:500} .err:empty{display:none}
+.rec{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.5rem;padding-bottom:.6rem;min-height:0} .rec>div{position:relative;margin:0 -.8rem} .list{position:absolute;inset:0;overflow:auto}
+.list button{display:grid;grid-template-columns:1fr auto auto;gap:1.4rem;width:100%;text-align:left;background:none;border:0;border-radius:.6rem;padding:.65rem .8rem;align-items:baseline} .list button:hover{background:var(--page)} .list b{font-weight:600;font-size:1.1rem}
+.empty{padding:.4rem .8rem;color:var(--ink2)}
+
+/* 촬영 */
+#scan{grid-template-columns:minmax(0,1fr) 25rem}
+.side{display:grid;gap:var(--gap);grid-template-rows:minmax(0,1.25fr) auto auto auto;min-height:0}
+.sets{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1rem;align-items:center;min-height:0}
+.sets svg{width:100%;height:100%;max-height:17rem;min-height:0} .sets ol{list-style:none;margin:0;padding:0;display:grid;gap:1rem} .sets li{display:grid;padding-left:.9rem;border-left:4px solid var(--hair)} .sets li b{font-size:1.35rem;font-weight:600} .sets li.on{border-color:var(--c)}
+.dist{font-size:4.6rem;line-height:1.05;font-weight:600;letter-spacing:-.03em;color:var(--navy)} .dist small{font-size:1.4rem;font-weight:500;letter-spacing:0;margin-left:.3rem;color:var(--ink2)}
+.gauge{position:relative;height:1.1rem;background:var(--mist);border-radius:.55rem;margin:.6rem 0 .3rem} .gauge i{position:absolute;left:35%;width:30%;inset-block:0;background:var(--lime)} .gauge u{position:absolute;inset-block:-.35rem;width:.45rem;margin-left:-.22rem;background:var(--deep);border-radius:.3rem;transition:left .15s linear}
+.scale{position:relative;height:1.3rem;font-size:.88rem;color:var(--ink2)} .scale span{position:absolute;transform:translateX(-50%)}
+.checks{list-style:none;margin:0;display:grid;gap:.85rem;font-size:1.15rem} .checks li{display:flex;gap:.8rem;align-items:center;color:var(--ink2)} .checks svg{width:2.1rem;height:1.6rem;flex:none} .checks path{fill:#d6e1e9} .checks polyline{fill:none;stroke:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.checks em{font-style:normal;margin-left:auto;font-size:.95rem} .checks .y{color:var(--ink);font-weight:500} .checks .y path{fill:var(--lime)} .checks .y polyline{stroke:var(--deep)}
+
+/* 결과 */
+#report{grid-template-rows:auto auto minmax(20rem,1fr) auto auto}
+.rhead{display:flex;align-items:flex-end;gap:1rem 2.4rem;flex-wrap:wrap;padding:0 .3rem} .rhead .who{font-size:2.5rem;font-weight:600;line-height:1.1;color:var(--navy)} .rhead b{font-weight:600;font-size:1.1rem;display:block} .sp{margin-left:auto;display:flex;gap:.7rem}
+.vals{display:grid;grid-template-columns:1.25fr 1fr 1fr;background:var(--navy);color:#fff;border-radius:1rem 1rem 4rem 1rem;padding:1.4rem 1.8rem 1.5rem;gap:2rem}
+.vals .t{font-weight:500;font-size:1.1rem} .big{font-size:4.2rem;font-weight:600;line-height:1.1;letter-spacing:-.03em;white-space:nowrap} .big small{font-size:1.4rem;font-weight:500;letter-spacing:0;margin-left:.25rem} .big small+small{color:#c5d9e8;margin-left:.6rem} .vals>:not(:first-child) .big{font-size:3.2rem;line-height:1.44} .vals .soft{color:#c5d9e8}
+.charts{display:grid;grid-template-columns:1.45fr 1fr;gap:var(--gap);min-height:0}
+.fig{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.5rem;position:relative;min-width:0} .plot{position:relative;min-height:0} .plot svg{position:absolute;inset:0;overflow:visible} .fig text{fill:var(--ink2);font-size:13px}
+.key{display:flex;gap:1.4rem;font-size:.92rem;color:var(--ink2);align-items:center;flex-wrap:wrap} .key i{display:inline-block;width:1.5rem;height:4px;border-radius:2px;vertical-align:middle;margin-right:.45rem}
+.grad{width:10rem;height:.8rem;border-radius:.4rem;background:linear-gradient(90deg,#1b64be,#84b9f3,#efefef,#f5a77c,#c94f12)}
+.tip-box{position:absolute;pointer-events:none;background:var(--deep);color:#fff;font-size:.92rem;padding:.5rem .8rem;border-radius:.6rem;white-space:pre;z-index:2}
+table{width:100%;border-collapse:collapse} th,td{padding:.6rem .6rem;text-align:right;white-space:nowrap} th{font-size:.9rem;color:var(--ink2);font-weight:500} td{border-top:1px solid var(--hair);font-size:1.08rem} th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600} th:last-child,td:last-child{padding-right:0} .tw{overflow-x:auto;padding-block:.8rem}
+
+@media(max-aspect-ratio:11/10){ /* 세로로 긴 창 */
+  html{font-size:clamp(15px,min(1.2vw,1.2vh),38px)}
+  #setup{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"v" "c" "f"}
+  .desk{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto}
+  .pose{grid-template:none/auto 1fr;gap:1rem;align-items:center;height:8.4rem;padding:.8rem 1rem} .pose svg{height:6.8rem;min-height:0;width:auto}
+  #scan{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)} #view .pic{aspect-ratio:16/9}
+  .side{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto}
+  .side>.sets,.side>.checks{grid-row:1/3} .side>.checks{grid-column:2;align-content:space-evenly} .side>.rng,.side>.halt{grid-column:3} .sets svg{max-height:15rem}
+}
+@media(max-width:900px){.poses{grid-template-rows:none}#setup .pic{aspect-ratio:16/9}.cond{align-content:start}.side>*{grid-area:auto!important}.pose{grid-template:none/auto 1fr;height:8.4rem;align-items:center}.pose svg{height:6.8rem;min-height:0;width:auto}body.fit{height:auto}#setup,#scan,.desk,.charts,.side,.vals{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}#setup{grid-template-areas:"v" "f" "c"}
+  .bar{flex-wrap:wrap;gap:.6rem 1.4rem}.bar h1{width:100%;order:-1;display:none}.pic{container-type:inline-size}.shot{width:100%}.view{border-radius:1rem 1rem 2.5rem 1rem}.shot{border-radius:.5rem .5rem 1.9rem .5rem}.say{font-size:1.4rem;flex-wrap:wrap}
+  .cond{flex-wrap:wrap}.rec{min-height:14rem}.fig{height:24rem}main{padding:1rem}.halt{min-height:4rem}}
+@media(max-width:480px){.poses,.pair{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-height:800px) and (min-aspect-ratio:11/10){.pose svg{display:none}.pose{align-content:end;grid-template-rows:auto}}
+@media print{.bar .st,.bar .time,.sp{display:none!important}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body class="fit">
+<header class="bar">
+  <img src="/logo.svg" alt="신라시스템">
+  <h1>체간 비대칭 측정</h1>
+  <div class="st"><span>카메라</span><b id="cam">확인 중</b></div>
+  <div class="st"><span>예열</span><b id="warm">-</b></div>
+  <div class="st"><span>카메라 기울기 (앞뒤, 좌우)</span><b id="tilt">-</b></div>
+  <div class="st" style="text-align:right"><span id="day">&nbsp;</span><b class="time" id="clock">--:--</b></div>
+</header>
+<div><div class="notice" id="demo" hidden>가상 데이터로 실행 중입니다. 화면의 사람과 수치는 실제 측정값이 아닙니다.</div>
+<div class="notice" id="lost" hidden>화면 서버와 연결이 끊겼습니다. 서버가 켜져 있는지 확인해 주세요.</div></div>
+
+<main id="setup">
+  <section class="view" id="pv"><div class="say"><span id="pv-say">카메라를 연결하고 있습니다</span><small>점선은 화면 가운데입니다</small></div><div class="pic"><div class="shot"><img id="pv-img" alt="카메라 미리보기"></div></div></section>
+  <dl class="cond"><div><dt>등까지의 거리</dt><dd>700 ± 30 mm</dd></div><div><dt>촬영</dt><dd>5초씩 3세트</dd></div><div><dt>세트 사이</dt><dd>한 걸음 나갔다가 다시 서기</dd></div><div><dt>복장</dt><dd>무광 밀착복</dd></div><div><dt>저장 공간</dt><dd id="disk">-</dd></div></dl>
+  <div class="desk">
+    <form class="sheet form" id="form" novalidate>
+      <div class="pair">
+        <label class="f id">대상 ID<input id="sid" required maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" title="영문, 숫자, -, _ 만 쓸 수 있습니다" autocomplete="off" placeholder="S001"></label>
+        <label class="f">측정자<input id="op" maxlength="20" autocomplete="off" placeholder="선택 입력"></label>
+      </div>
+      <p class="soft" style="margin-top:-.7rem">이름 대신 영문과 숫자로 된 번호를 씁니다.</p>
+      <div class="fs" role="radiogroup" aria-labelledby="pl"><div class="lg" id="pl">자세</div><div class="poses">
+        <label class="pose"><input type="radio" name="pose" value="stand" checked>
+          <svg viewBox="0 0 44 100" aria-hidden="true"><ellipse cx="22" cy="9" rx="6.6" ry="8"/><path d="M18.5 15h7v4c1 2 9 2.600 11.500 5 2 2 2.500 6 3 11l2 19c.3 3-3.600 3.600-4.200.6L34.500 36l-1.300 12c.8 5 1.500 9 1.200 15l-2.200 32c-.2 3.400-6 3.400-6.200 0L22.700 66h-1.400L18 95c-.2 3.400-6 3.400-6.200 0L9.600 63c-.3-6 .4-10 1.200-15L9.500 36 6.200 54.600C5.600 57.600 1.700 57 2 54l2-19c.5-5 1-9 3-11 2.500-2.400 10.500-3 11.500-5z"/><path class="line" d="M22 23v24"/></svg>
+          <span><b>정자세</b><span class="soft">등을 카메라로 향하고 바르게 섭니다</span></span></label>
+        <label class="pose"><input type="radio" name="pose" value="bend" disabled>
+          <svg viewBox="0 0 66 100" aria-hidden="true"><ellipse cx="9" cy="47" rx="8" ry="6.600" transform="rotate(-28 9 47)"/><path d="M14 38C21 29 36 25 47 29c8 3 11 10 10.500 19L56 95c-.1 3.400-7.200 3.400-7.400 0L46 56c-1-5-4-7-9-8-6-1-12-1-17 0z"/><path d="M20 42l7 0 0 26c0 3.400-5 3.400-5.200 0z"/></svg>
+          <span><b>전굴</b><span class="soft">카메라 스탠드 준비 후 사용</span></span></label>
+      </div></div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="go" id="go" disabled><span id="go-t">카메라 연결 대기</span><svg viewBox="0 0 96 74" aria-hidden="true"><path class="tip" d="M18 0C4 22 4 52 18 74H96V0Z"/><path class="arr" d="M40 37h24M54 26l11 11-11 11"/></svg></button>
+    </form>
+    <section class="sheet rec"><h2>최근 측정</h2><div><div class="list" id="recent"></div></div></section>
+  </div>
+</main>
+
+<main id="scan" hidden>
+  <section class="view" id="view"><div class="say" aria-live="polite"><span id="say">자리를 잡아 주세요</span><small id="who"></small></div><div class="pic"><div class="shot"><img id="cam-img" alt="실시간 촬영 화면"></div></div></section>
+  <aside class="side">
+    <section class="sheet sets" id="sets">
+      <svg viewBox="-1 -1 30 53" aria-hidden="true"><defs><clipPath id="c1"><circle cx="24" cy="30" r="0"/></clipPath><clipPath id="c2"><circle cx="24" cy="30" r="0"/></clipPath><clipPath id="c3"><circle cx="24" cy="30" r="0"/></clipPath></defs><g id="ghost" style="filter:grayscale(1) brightness(1.0);opacity:.13"></g><g id="petals"></g></svg>
+      <ol id="setlist"></ol></section>
+    <section class="sheet rng"><div class="soft">등까지의 거리</div><div class="dist"><span id="dist">–</span><small>mm</small></div>
+      <div class="gauge"><i></i><u id="pin" hidden></u></div><div class="scale"><span style="left:35%">670</span><span style="left:50%">700</span><span style="left:65%">730</span></div></section>
+    <ul class="sheet checks" id="checks"></ul>
+    <button class="halt" id="stop">측정 중지</button>
+  </aside>
+</main>
+
+<main id="report" hidden>
+  <div class="rhead"><div class="who" id="r-id"></div><div><span class="soft">측정 일시</span><b id="r-at"></b></div><div><span class="soft">자세</span><b id="r-pose"></b></div><div><span class="soft">사용한 세트</span><b id="r-sets"></b></div>
+    <div class="sp"><a class="alt" id="csv">CSV 저장</a><button class="alt" id="print">인쇄</button><button class="go small" id="again">새 측정<svg viewBox="0 0 96 74" aria-hidden="true"><path class="tip" d="M18 0C4 22 4 52 18 74H96V0Z"/><path class="arr" d="M40 37h24M54 26l11 11-11 11"/></svg></button></div></div>
+  <section class="vals" id="vals"></section>
+  <div class="charts">
+    <section class="sheet fig"><h2>위치별 기울기 θvs</h2><div class="key" id="line-key"></div><div class="plot" id="line"></div></section>
+    <section class="sheet fig"><h2>좌우 높이차 분포</h2><div class="key"><span>낮음 −20 mm</span><span class="grad"></span><span>높음 +20 mm</span></div><div class="plot" id="map"></div></section>
+  </div>
+  <section class="sheet tw"><table id="tbl"></table></section>
+  <p class="soft">큰 숫자는 등 전체 단면의 중앙값이며, 3세트의 평균 ± 표준편차입니다. +는 대상의 오른쪽이 높다는 뜻입니다. 분석 영역과 정중선은 자세 모델이 찾은 목과 골반으로 자동 지정하며, 정확도는 아직 검증하지 않았습니다. 해석은 의료진이 합니다.</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sg=(v,d=1)=>v==null?"-":(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d);
+const COLORS=["var(--s1)","var(--s2)","var(--s3)"];
+/* 로고의 왼쪽 꽃잎 3장 = 촬영 3세트. 가운데에서 바깥으로 차오른다 */
+const PETALS=[[["M16.9798 10.8999C11.4098 -1.27007 3.00977 -3.09007 2.02977 4.63993C1.41977 9.41993 5.62977 14.2799 10.2398 18.0699C11.7698 15.0999 14.1198 12.6099 16.9798 10.8999Z", "#255987"], ["M16.9802 10.8999C14.1102 12.6099 11.7702 15.0899 10.2402 18.0699C15.3902 22.3099 21.0402 25.2199 21.0402 25.2199C20.1602 19.4299 18.7102 14.6799 16.9802 10.8999Z", "#37BEF0"]], [["M1.46008 32.6601C4.17008 35.4701 7.60008 35.8101 10.7101 35.2301C9.59008 33.3201 8.81008 31.1901 8.47008 28.9101C2.46008 27.9701 -2.57992 28.4601 1.46008 32.6601Z", "#255987"], ["M8.45996 28.9001C8.79996 31.1801 9.57996 33.3101 10.7 35.2201C15.1 34.4101 18.83 31.7601 18.83 31.7601C16.28 30.6101 12.18 29.4801 8.45996 28.8901V28.9001Z", "#BED406"]], [["M20.3599 43.1099C19.2599 47.4299 22.4799 50.9299 26.1699 49.9699C28.5699 49.3399 28.7199 46.6999 28.1399 43.9399C27.4699 44.0199 26.7899 44.0599 26.0999 44.0599C24.0899 44.0599 22.1699 43.7199 20.3699 43.1099H20.3599Z", "#255987"], ["M20.3599 43.1102C22.1599 43.7202 24.0899 44.0602 26.0899 44.0602C26.7799 44.0602 27.4599 44.0202 28.1299 43.9402C27.3799 40.4102 25.4399 36.6802 25.4399 36.6802C22.4299 38.7402 20.8899 41.0202 20.3599 43.1102Z", "#007BBD"]]],R=[[6,38],[4,25],[5,22]],TIP=["#37bef0","#bed406","#007bbd"];
+$("ghost").innerHTML=PETALS.map(p=>p.map(q=>`<path d="${q[0]}" fill="#255987"/>`).join("")).join("");
+$("petals").innerHTML=PETALS.map((p,i)=>`<g clip-path="url(#c${i+1})">${p.map(q=>`<path d="${q[0]}" fill="${q[1]}"/>`).join("")}</g>`).join("");
+let screen="setup", busy=false, camOk=false;
+function show(n){screen=n;document.body.classList.toggle("fit",n!=="report");for(const s of ["setup","scan","report"])$(s).hidden=s!==n;
+  feed();
+  if(n==="setup")recent();scrollTo(0,0)}
+async function api(u,body){const r=await fetch(u,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"요청을 처리하지 못했습니다.");return j}
+
+function feed(){for(const [s,i] of [["scan","cam-img"],["setup","pv-img"]])if(screen===s&&camOk)$(i).src="/stream.mjpg?"+Date.now();else $(i).removeAttribute("src")}
+/* 상태 */
+function bar(s){const c=s.camera;if(c.ok!==camOk){camOk=c.ok;feed()}
+  $("pv-say").textContent=!c.ok?c.message:Math.max(Math.abs(c.tilt_deg||0),Math.abs(c.roll_deg||0))>5?"카메라가 기울어 있습니다. 수평으로 세워 주세요":"카메라 위치를 맞춰 주세요";
+  $("cam").innerHTML=`<i class="leaf ${c.ok?"on":"off"}"></i>${c.ok?"연결됨":"연결 안 됨"}`;
+  $("cam").title=c.message;
+  $("warm").textContent=!c.ok?"-":c.warmup_min>=c.warmup_target_min?"완료":`${Math.floor(c.warmup_min)} / ${c.warmup_target_min}분`;
+  $("tilt").textContent=c.tilt_deg==null?"-":`${c.tilt_deg.toFixed(1)}° / ${sg(c.roll_deg)}°`;
+  $("disk").textContent=s.free_gb+" GB 남음";$("demo").hidden=!s.demo;$("go").disabled=!c.ok||busy;
+  $("go-t").textContent=c.ok?"측정 시작":"카메라 연결 대기"}
+const CHECKS=[["landmarks","목, 어깨, 골반 인식"],["facing","등이 카메라를 향함"],["distance","거리 670~730 mm"],["still","정지 자세"]];
+function live(s){
+  $("say").textContent=s.message;$("who").textContent=$("sid").value;
+  const rec=s.state==="capturing";
+  $("view").className="view"+(rec?(s.out_of_range?" stop-on":" go-on"):"");
+  $("dist").textContent=s.distance_mm??"–";
+  $("pin").hidden=s.distance_mm==null;if(s.distance_mm!=null)$("pin").style.left=Math.max(1,Math.min(99,(s.distance_mm-600)/2))+"%";
+  const k=s.checks||{};$("checks").innerHTML=CHECKS.map(([i,t])=>`<li class="${k[i]?"y":""}"><svg viewBox="0 0 42 32"><path d="M1 17C5 5 20-1 41 3 40 22 27 33 13 30 5 28 0 23 1 17Z"/><polyline points="13,16 19,22 30,10"/></svg><span>${t}</span><em>${k[i]?"확인":"대기"}</em></li>`).join("");
+  $("setlist").innerHTML=[1,2,3].map(n=>{const d=n<=s.saved,now=!d&&n===s.saved+1,f=d?1:now&&rec?Math.min(1,s.count/s.frames):0,[a,b]=R[n-1];
+    document.querySelector(`#c${n} circle`).setAttribute("r",f?a+(b-a)*f:0);
+    return `<li class="${d||now?"on":""}" style="--c:${TIP[n-1]}"><span class="soft">${n}세트</span><b>${d?"저장됨":now&&rec?Math.round(f*100)+"%":now?"준비":"대기"}</b></li>`}).join("");
+  if(s.retakes&&!rec)$("who").textContent=`다시 촬영 ${s.retakes}/3. ${s.retake_reason}`;
+}
+async function poll(){
+  try{const s=await api("/api/status");$("lost").hidden=true;bar(s);
+    if(["guide","capturing","step_out","analyzing"].includes(s.state)){if(screen!=="scan")show("scan");busy=true;live(s)}
+    else if(busy){busy=false;
+      if(s.state==="done"){await open_(s.subject_id,s.run_id)}
+      else{show("setup");$("err").textContent=s.message}}
+  }catch(e){$("lost").hidden=false;camOk=false}
+  setTimeout(poll,200)}
+setInterval(()=>{const d=new Date();$("day").textContent=d.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"});$("clock").textContent=d.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false})},1000);
+/* 영상이 아직 안 떴거나 끊기면 다시 연결한다 */
+setInterval(()=>{const i=screen==="scan"?$("cam-img"):screen==="setup"?$("pv-img"):null;if(i&&camOk&&i.src&&!i.naturalWidth)feed()},3000);
+for(const i of ["cam-img","pv-img"])$(i).onerror=()=>setTimeout(()=>{if($(i).src)feed()},1000);
+$("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
+  if(!$("sid").checkValidity()){$("err").textContent=$("sid").value?"대상 ID는 영문, 숫자, -, _ 만 쓸 수 있습니다.":"대상 ID를 입력해 주세요.";$("sid").focus();return}
+  try{await api("/api/start",{subject_id:$("sid").value.trim(),operator:$("op").value.trim(),posture:"stand"})}catch(x){$("err").textContent=x.message}};
+$("stop").onclick=()=>api("/api/stop",{}).catch(()=>{});
+$("again").onclick=()=>{history.replaceState(null,"","/");show("setup")};$("print").onclick=()=>print();
+const when=t=>new Date(t).toLocaleString("ko-KR",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+async function recent(){try{const r=await api("/api/results");
+  $("recent").innerHTML=r.length?r.map(x=>`<button data-s="${esc(x.subject_id)}" data-r="${esc(x.run_id)}"><b>${esc(x.subject_id)}</b><span>${when(x.measured_at)}</span><span class="k">${x.posture==="stand"?"정자세":"전굴"} ${x.sets}세트</span></button>`).join(""):'<p class="empty">아직 저장된 측정이 없습니다.</p>'}catch(e){}}
+$("recent").onclick=e=>{const b=e.target.closest("button");if(b)open_(b.dataset.s,b.dataset.r)};
+
+/* 결과 */
+async function open_(sid,run){let r;try{r=await api(`/api/results/${sid}/${run}`)}catch(e){show("setup");$("err").textContent=e.message;return}
+  show("report");history.replaceState(null,"",`#${sid}/${run}`);
+  const ok=r.sets.filter(s=>!s.error),m=r.summary;
+  $("r-id").textContent=r.subject_id;$("r-at").textContent=when(r.measured_at);$("r-pose").textContent=r.posture==="stand"?"정자세 (뒷모습)":"전굴";
+  $("r-sets").textContent=`${ok.length} / 3${r.quality.retakes?` (재촬영 ${r.quality.retakes}번)`:""}`;
+  $("csv").href=`/api/results/${sid}/${run}/sections.csv`;
+  const side=v=>Math.abs(v)<.05?"좌우 차이 없음":v>0?"대상의 오른쪽이 높음":"대상의 왼쪽이 높음";
+  $("vals").innerHTML=[["좌우 기울기 θvs","theta_vs_median","deg","°","두 봉우리에 닿는 선의 각도"],["좌우 높이차 Δh","dh_median","mm","mm","정중선에서 좌우 50 mm 지점"],["평균 기울기 θeq","theta_eq_median","deg","°","좌우 20~100 mm 면의 기울기"]]
+   .map(([t,k,u,w,h],i)=>{const v=m[`${k}_${u}`],sd=m[`${k}_sd_${u}`];return `<div><div class="t">${t}</div><div class="big">${sg(v)}<small>${w}</small>${sd==null?"":`<small>± ${sd.toFixed(2)}</small>`}</div><div class="soft">${h}${i||v==null?"":`, ${side(v)}`}</div></div>`}).join("");
+  $("tbl").innerHTML="<tr><th>세트</th><th>θvs 중앙값</th><th>Δh 중앙값</th><th>최대 |θvs|</th><th>그 위치</th><th>거리</th><th>사용 프레임</th><th>최대 움직임</th></tr>"+r.sets.map(s=>s.error?`<tr><td>${s.set}세트</td><td colspan="7">분석하지 못했습니다. ${esc(s.error)}</td></tr>`:
+   `<tr><td>${s.set}세트</td><td>${sg(s.theta_vs_median_deg,2)}°</td><td>${sg(s.dh_median_mm,2)} mm</td><td>${sg(s.theta_vs_max_deg,2)}°</td><td>위에서 ${Math.round(s.theta_vs_pos_mm)} mm</td><td>${s.distance_mm} mm</td><td>${s.frames_used} / ${s.frames}</td><td>${s.sway_mm} mm</td></tr>`).join("");
+  shown=ok;draw()}
+let shown=null,rt;function draw(){if(shown&&screen==="report"){$("line").innerHTML=$("map").innerHTML="";line(shown);heat(shown)}}
+new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(draw,60)}).observe($("line"));
+/* 그림을 칸 크기에 맞춘다. 단위는 16px 기준이라 글자도 화면 배율을 따라간다 */
+function room(box){const k=parseFloat(getComputedStyle(document.documentElement).fontSize)/16;return {k,W:box.clientWidth/k,H:box.clientHeight/k}}
+function tip(box,html,x,y){let t=box.querySelector(".tip-box");if(html==null){t&&t.remove();return}if(!t){t=document.createElement("div");t.className="tip-box";box.append(t)}t.textContent=html;
+  t.style.left=Math.min(x+14,box.clientWidth-t.offsetWidth-6)+"px";t.style.top=Math.max(4,y-t.offsetHeight-10)+"px"}
+function line(sets){const box=$("line");if(!sets.length){box.innerHTML='<p class="empty">표시할 값이 없습니다.</p>';return}
+  const {k:z,W,H}=room(box),L=44,R=12,T=10,B=40,all=sets.flatMap(s=>s.profile.theta_vs_smoothed),xm=Math.max(...sets.flatMap(s=>s.profile.pos_mm));
+  const step=v=>[1,2,5,10,20,50].find(q=>v/q<=3)||100,mx=Math.max(3,...all.map(Math.abs)),st=step(mx),top=Math.ceil(mx/st)*st;
+  const X=v=>L+v/xm*(W-L-R),Y=v=>T+(top-v)/(2*top)*(H-T-B);let g="";
+  for(let v=-top;v<=top+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?"#e7e7e7":"#9aa7b0"}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v?sg(v,0):0}°</text>`;
+  for(let v=0;v<=xm;v+=100)g+=`<text x="${X(v)}" y="${H-B+18}" text-anchor="middle">${v}</text>`;
+  g+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">목에서 골반 쪽으로 내려간 거리 (mm)</text>`;
+  g+=sets.map(s=>`<polyline fill="none" stroke="${COLORS[s.set-1]}" stroke-width="2.4" stroke-linejoin="round" points="${s.profile.pos_mm.map((p,i)=>X(p).toFixed(1)+","+Y(s.profile.theta_vs_smoothed[i]).toFixed(1)).join(" ")}"/>`).join("");
+  $("line-key").innerHTML=sets.map(s=>`<span><i style="background:${COLORS[s.set-1]}"></i>${s.set}세트</span>`).join("");
+  box.innerHTML=`<svg width="${W*z}" height="${H*z}" viewBox="0 0 ${W} ${H}" role="img" aria-label="위치별 기울기 그래프">${g}<line id="cross" y1="${T}" y2="${H-B}" stroke="#566672" visibility="hidden"/></svg>`;
+  const svg=box.querySelector("svg"),cr=svg.querySelector("#cross");
+  svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),k=W/b.width,v=((e.clientX-b.left)*k-L)/(W-L-R)*xm;if(v<0||v>xm){svg.onpointerleave();return}
+    cr.setAttribute("x1",X(v));cr.setAttribute("x2",X(v));cr.setAttribute("visibility","visible");
+    const near=s=>{const p=s.profile.pos_mm;let j=0;p.forEach((q,i)=>{if(Math.abs(q-v)<Math.abs(p[j]-v))j=i});return s.profile.theta_vs_smoothed[j]};
+    const o=box.getBoundingClientRect();tip(box,`${Math.round(v)} mm\n`+sets.map(s=>`${s.set}세트 ${sg(near(s))}°`).join("\n"),e.clientX-o.left,e.clientY-o.top)};
+  svg.onpointerleave=()=>{cr.setAttribute("visibility","hidden");tip(box,null)}}
+/* 세트 평균 지도: 오른쪽 칸 = 오른쪽 − 왼쪽, 왼쪽 칸 = 부호 반대. 색 범위 ±20 mm 고정 */
+function heat(sets){const box=$("map"),MAX=20;if(!sets.length){box.innerHTML='<p class="empty">표시할 값이 없습니다.</p>';return}
+  const off=sets[0].height_diff.offset_mm,rows={};
+  sets.forEach(s=>s.profile.pos_mm.forEach((p,i)=>{const k=Math.round(p/10)*10;(rows[k]??=[]).push(s.height_diff.values_mm[i])}));
+  const mean=(k,j)=>{const v=rows[k].map(r=>r[j]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null};
+  /* 값이 절반도 없는 가장자리 줄은 그리지 않는다 (CSV에는 남는다) */
+  const ks=Object.keys(rows).map(Number).sort((a,b)=>a-b).filter(k=>off.filter((o,j)=>mean(k,j)!=null).length>=off.length/2);
+  const S=[[27,100,190],[132,185,243],[239,239,239],[245,167,124],[201,79,18]],col=v=>{const t=(Math.max(-1,Math.min(1,v/MAX))+1)*2,i=Math.min(3,Math.floor(t)),f=t-i;return `rgb(${S[i].map((c,q)=>Math.round(c+(S[i+1][q]-c)*f))})`};
+  const {k:z,W,H}=room(box),L=44,T=20,cw=(W-L-10)/20,ch=(H-T-38)/ks.length,mid=L+10*cw;let g="";
+  ks.forEach((k,y)=>off.forEach((o,j)=>{const v=mean(k,j);if(v==null)return;for(const s of [1,-1])g+=`<rect x="${s>0?mid+j*cw:mid-(j+1)*cw}" y="${T+y*ch}" width="${cw+.4}" height="${ch+.4}" fill="${col(s*v)}" data-t="위에서 ${k} mm, ${s>0?"오른쪽":"왼쪽"} ${o} mm\n반대쪽보다 ${sg(s*v)} mm"/>`}));
+  ks.forEach((k,y)=>{if(k%100===0)g+=`<text x="${L-8}" y="${T+y*ch+5}" text-anchor="end">${k}</text>`});
+  g+=`<line x1="${mid}" x2="${mid}" y1="${T}" y2="${T+ks.length*ch}" stroke="#16242f"/><text x="${L}" y="12">왼쪽</text><text x="${W-10}" y="12" text-anchor="end">오른쪽</text>`;
+  for(const o of [-100,-50,0,50,100])g+=`<text x="${mid+o/10*cw}" y="${T+ks.length*ch+16}" text-anchor="middle">${Math.abs(o)}</text>`;
+  g+=`<text x="${mid}" y="${H-3}" text-anchor="middle">정중선에서 떨어진 거리 (mm)</text>`;
+  box.innerHTML=`<svg width="${W*z}" height="${H*z}" viewBox="0 0 ${W} ${H}" role="img" aria-label="좌우 높이차 분포 지도">${g}</svg>`;
+  const svg=box.querySelector("svg");svg.onpointermove=e=>{const t=e.target.dataset?.t,o=box.getBoundingClientRect();tip(box,t??null,e.clientX-o.left,e.clientY-o.top)};svg.onpointerleave=()=>tip(box,null)}
+
+const h=location.hash.slice(1).split("/");if(h.length===2)open_(...h.map(encodeURIComponent));else show("setup");
+poll();
+</script>
+</body>
+</html>
